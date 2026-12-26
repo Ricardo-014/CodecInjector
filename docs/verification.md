@@ -41,6 +41,20 @@ before enabling this test build, then select the same hooked-app scopes includin
 `com.samsung.accessory.zenithmgr`. The suffix is opt-in; without the Gradle property the debug
 application ID remains `io.github.wxxsfxyzm.codecinjector`.
 
+### GitHub Actions cloud build
+
+[`.github/workflows/android-apk.yml`](../.github/workflows/android-apk.yml) builds the same
+side-by-side test package on GitHub-hosted `ubuntu-latest` runners. It runs for pushes, pull
+requests targeting `main`, and manual dispatches. The workflow installs Android Platform 37.0,
+Build-Tools 37.0.0, NDK 30.0.16138531, CMake 4.1.2 and JDK 25, runs the SSC unit tests, then
+builds `:app:assembleDebug -PcodecInjectorTestSuffix=dev`.
+
+Each successful run publishes the installable `CodecInjector-test-dev.apk` plus its `.sha256`
+file as the `CodecInjector-test-dev-<run-number>` workflow artifact (retained for 14 days).
+The APK is signed with the runner's generated Android Debug key and uses the `.dev` package, so
+it can coexist with an official module. Download it from the Actions run summary; the raw ZIP
+must be extracted before installing the APK.
+
 Build recorded on 2026-12-27 with SDK 37, build-tools 37.0.0, NDK 30.0.16138531-beta3 and CMake
 4.1.2: `BUILD SUCCESSFUL in 1m 3s`, 97 actionable tasks. The resulting 6,107,131-byte APK reports
 package `io.github.wxxsfxyzm.codecinjector.dev`, versionName `1.0.7` (132), label

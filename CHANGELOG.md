@@ -12,6 +12,9 @@
   debug as `io.github.wxxsfxyzm.codecinjector.dev`, labelled `CodecInjector Test dev`, so a
   locally debug-signed test build can be tested without replacing an installed module signed with
   another key. Normal debug and release package IDs are unchanged.
+- **GitHub Actions debug APK builds.** Pushes, pull requests and manual dispatches can compile,
+  test, verify and upload the installable `CodecInjector-test-dev.apk` with its SHA-256 file as
+  a workflow artifact, without a local Android SDK or NDK.
 
 ## 1.0.7 (2026-12-15)
 
