@@ -21,14 +21,6 @@ def envSigning = [storeFile: System.getenv("SIGNING_KEY"),
                   keyPassword: System.getenv("KEY_PASSWORD")]
 def hasEnvSigning = envSigning.values().every { it != null && !it.isBlank() }
 
-// Opt-in side-by-side debug build: -PcodecInjectorTestSuffix=dev installs as
-// io.github.wxxsfxyzm.codecinjector.dev so a locally signed test APK does not replace
-// an existing install signed by a different key. Normal and release builds are unchanged.
-def testSuffix = providers.gradleProperty("codecInjectorTestSuffix").orNull
-if (testSuffix != null && !(testSuffix ==~ /[a-z][a-z0-9]*/)) {
-    throw new GradleException("codecInjectorTestSuffix must match [a-z][a-z0-9]*")
-}
-
 android {
     namespace "io.github.wxxsfxyzm.codecinjector"
     compileSdk 37
@@ -66,10 +58,6 @@ android {
 
     buildTypes {
         debug {
-            if (testSuffix != null) {
-                applicationIdSuffix ".${testSuffix}"
-                manifestPlaceholders = [appLabel: "CodecInjector Test ${testSuffix}"]
-            }
             if (hasLocalSigning || hasEnvSigning) signingConfig signingConfigs.release
         }
         release {

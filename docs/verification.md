@@ -25,50 +25,32 @@ scripts/host-tests.sh                   # SSC negotiation, codec state, frames, 
   C/C++ toolchain or on-device/CI job that provides `clang++`, and attach its output before treating
   the native host suite as passed.
 
-### Side-by-side debug build
-
-A local debug APK is signed with the machine's debug key. If an existing CodecInjector install was
-signed with another key, do not uninstall it just to test this change:
+### Debug APK
 
 ```sh
-./gradlew :app:assembleDebug -PcodecInjectorTestSuffix=dev
+./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The APK is labelled `CodecInjector Test dev` and its package is
-`io.github.wxxsfxyzm.codecinjector.dev`. In LSPosed, disable the original CodecInjector module
-before enabling this test build, then select the same hooked-app scopes including
-`com.samsung.accessory.zenithmgr`. The suffix is opt-in; without the Gradle property the debug
-application ID remains `io.github.wxxsfxyzm.codecinjector`.
+The debug APK uses package `io.github.wxxsfxyzm.codecinjector` and label `CodecInjector`. It is
+signed with the machine's Android Debug key unless release signing is configured. A debug APK
+signed with a different key cannot replace an installed official build; uninstall the existing
+app first if Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 
 ### GitHub Actions cloud build
 
-[`.github/workflows/android-apk.yml`](../.github/workflows/android-apk.yml) builds the same
-side-by-side test package on GitHub-hosted `ubuntu-latest` runners. It runs for pushes, pull
-requests targeting `main`, and manual dispatches. The workflow installs Android Platform 37.0,
-Build-Tools 37.0.0, NDK 30.0.16138531, CMake 4.1.2 and JDK 25, runs the SSC unit tests, then
-builds `:app:assembleDebug -PcodecInjectorTestSuffix=dev`.
+[`.github/workflows/android-apk.yml`](../.github/workflows/android-apk.yml) builds the debug APK
+on GitHub-hosted `ubuntu-latest` runners. It runs for pushes, pull requests targeting `main`, and
+manual dispatches. The workflow installs Android Platform 37.0, Build-Tools 37.0.0, NDK
+30.0.16138531, CMake 4.1.2 and JDK 25, runs the SSC unit tests, then builds
+`:app:assembleDebug`.
 
-Each successful run publishes the installable `CodecInjector-test-dev.apk` plus its `.sha256`
-file as the `CodecInjector-test-dev-<run-number>` workflow artifact (retained for 14 days).
-The APK is signed with the runner's generated Android Debug key and uses the `.dev` package, so
-it can coexist with an official module. Download it from the Actions run summary; the raw ZIP
-must be extracted before installing the APK.
-
-Build recorded on 2026-12-27 with SDK 37, build-tools 37.0.0, NDK 30.0.16138531-beta3 and CMake
-4.1.2: `BUILD SUCCESSFUL in 1m 3s`, 97 actionable tasks. The resulting 6,107,131-byte APK reports
-package `io.github.wxxsfxyzm.codecinjector.dev`, versionName `1.0.7` (132), label
-`CodecInjector Test dev`, min/target SDK 37, and native libraries `libcodecinjector.so` and
-`libdexkit.so` for `arm64-v8a`. `apksigner verify` passed with the local Android Debug certificate
-(SHA-256 `c0e7befdeff4e80b887066b84a6ebc96b5a5e123f5d6af53cd68e1202722d08e`), and `zipalign -c -P 16`
-reported `Verification successful`. Its SHA-256 is
-`af634a9e238ff619fef6cfa04ea727522c648d61d23675b2a466895088cb4571`.
-
-The first real-device `adb install -r` attempt did not install: the phone was asleep, and after it
-was unlocked MIUI's `AdbInstallActivity` canceled the session at its approval timeout with
-`INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`. The pre-existing official 1.0.7 package
-remained installed; no package under `.dev` was present. The APK is built and signature-verified;
-the contributor subsequently completed real-device testing of this branch.
+Each successful run publishes the installable `CodecInjector-debug.apk` plus its `.sha256` file
+as the `CodecInjector-debug-<run-number>` workflow artifact (retained for 14 days). The APK is
+signed with the runner's generated Android Debug key and reports package
+`io.github.wxxsfxyzm.codecinjector` and label `CodecInjector`. Download it from the Actions run
+summary and extract the ZIP before installing the APK. If the phone already has an official build
+signed with a different key, uninstall it before installing the cloud-built debug APK.
 
 ## Install
 

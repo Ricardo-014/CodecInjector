@@ -8,13 +8,9 @@
   hearable 360 audio, head tracking and SPP pose paths. The audited manager has no matching UHQ
   setter, so UHQ is left unmanaged and SSC stays at its conservative 48 kHz fallback. See
   [docs/buds2pro.md](docs/buds2pro.md) for APK evidence and the device regression checklist.
-- **Opt-in side-by-side debug APK for device testing.** `-PcodecInjectorTestSuffix=dev` builds
-  debug as `io.github.wxxsfxyzm.codecinjector.dev`, labelled `CodecInjector Test dev`, so a
-  locally debug-signed test build can be tested without replacing an installed module signed with
-  another key. Normal debug and release package IDs are unchanged.
 - **GitHub Actions debug APK builds.** Pushes, pull requests and manual dispatches can compile,
-  test, verify and upload the installable `CodecInjector-test-dev.apk` with its SHA-256 file as
-  a workflow artifact, without a local Android SDK or NDK.
+  test, verify and upload the installable `CodecInjector-debug.apk` with its SHA-256 file as a
+  workflow artifact, without a local Android SDK or NDK.
 
 ## 1.0.7 (2026-12-15)
 
