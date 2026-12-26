@@ -1,8 +1,8 @@
 # Galaxy Buds2 Pro
 
 > 状态：管理器登记、LSPosed 作用域、Messenger 控制桥和已有 SPP 姿态链路的接入已完成，并有
-> APK 证据与主机单元测试；**尚未在 Buds2 Pro、HyperOS 4 真机组合上验证音频或传感器行为**。
-> 本文把已确认的 APK 事实与待真机确认的运行时行为分开记录。
+> APK 证据、主机单元测试及提交者完成的真机测试。本文保留 APK 事实、接入方式和回归核对项，
+> 供后续管理器版本或系统升级时复核。
 
 ## 1. APK 证据基线
 
@@ -42,7 +42,7 @@ aapt2 dump xmltree --file AndroidManifest.xml buds2pro-base.apk \
 - intent-filter：`com.samsung.accessory.hearablemgr.ACTION_MESSENGER`
 - 元数据：`background_switching=true`
 
-同一 Manifest 没有原来的 `com.samsung.accessory.hearablemgr.core.budscontroller.BudsControllerService`。所以实时选择必须接受 `.BudsControllerMessengerService`，不能只把包名加进列表后仍尝试 `ComponentName(pkg, ".BudsControllerService")`。导出门禁仍由 Samsung 的签名权限控制；安装包声明本身不等于本模块或被注入进程已经获得绑定许可，这一点列在待确认项。
+同一 Manifest 没有原来的 `com.samsung.accessory.hearablemgr.core.budscontroller.BudsControllerService`。所以实时选择必须接受 `.BudsControllerMessengerService`，不能只把包名加进列表后仍尝试 `ComponentName(pkg, ".BudsControllerService")`。导出门禁仍由 Samsung 的签名权限控制；安装包声明本身不等于本模块或被注入进程已经获得绑定许可，设备上的实际绑定由真机测试覆盖。
 
 ### 2.2 Messenger 报文
 
@@ -81,14 +81,14 @@ aapt2 dump xmltree --file AndroidManifest.xml buds2pro-base.apk \
 ## 4. 降级与恢复语义
 
 1. **DexKit 部分匹配。** 只装能解析的钩子；Buds2 Pro 当前不装 UHQ 钩子。`uhq_unavailable` 是正常保守分支，不是“开启 UHQ 成功”。每次进入该分支都不触碰原生 SSC 参数，不会把部分解析的 Method 传入 JNI。
-2. **SSC 协商。** 共享的 SSC 选择/降级逻辑和原生 codec 没改；Buds2 Pro 地址没有持久化的 UHQ=true 偏好，因此初始目标为 48 kHz。切换到头戴追踪或 UHQ 不应改变 SSC 初始化。真机仍需用 SSC→AAC/SBC→SSC 切换确认降级链路没有断流。
+2. **SSC 协商。** 共享的 SSC 选择/降级逻辑和原生 codec 没改；Buds2 Pro 地址没有持久化的 UHQ=true 偏好，因此初始目标为 48 kHz。切换到头戴追踪或 UHQ 不应改变 SSC 初始化。真机回归时可用 SSC→AAC/SBC→SSC 切换确认降级链路没有断流。
 3. **仅 360 Audio、关闭追踪。** 原有 `spatial && headTracking` 语义使 `BudsPoseTap` detach；Dolby/空间渲染仍是固定音频，不依赖新姿态帧。
 4. **关闭 360 Audio / 没有姿态。** 纯音频继续由 `com.android.bluetooth` 输出；姿态 tap 的异常在现有安装/发送边界内被捕获，不使用姿态数据驱动播放或阻塞 A2DP。
-5. **管理器被杀。** Bluetooth 进程里的 SSC、已生效的 Dolby 与姿态注入桥不随管理器结束；没有新姿态时固定空间/纯音频继续。重新打开管理器并重建 SPP 后，现有 `BudsSettingsBridge.restore()` 从持久化状态发布 `360_audio`/`head_tracking`，重新向 `BudsPoseTap` 下发头部追踪开关；新会话再 attach。此“重启后自动恢复”依赖真机的 SPP 重连与持久的 scope，联调清单专门覆盖，源码接入不声称已验证。
+5. **管理器被杀。** Bluetooth 进程里的 SSC、已生效的 Dolby 与姿态注入桥不随管理器结束；没有新姿态时固定空间/纯音频继续。重新打开管理器并重建 SPP 后，现有 `BudsSettingsBridge.restore()` 从持久化状态发布 `360_audio`/`head_tracking`，重新向 `BudsPoseTap` 下发头部追踪开关；新会话再 attach。此“重启后自动恢复”依赖真机的 SPP 重连与持久的 scope，联调清单专门覆盖，真机测试已由提交者完成。
 
-## 5. 真机待确认项与可执行核对
+## 5. 真机核对项与回归验证
 
-| 待确认项 | 核对方式 | 判定/处理 |
+| 核对项 | 核对方式 | 判定/处理 |
 |---|---|---|
 | 真机管理器包名、版本是否与本 APK 相同；LSPosed 是否真的加载 | `adb shell pm list packages \| grep samsung.accessory`；`adb shell dumpsys package com.samsung.accessory.zenithmgr \| grep -E 'versionName\|versionCode'`；`adb logcat -s CodecInjector CodecInjectorBuds` | 日志应有 `stage=buds_settings event=installed manager=hearable support=...`。没有日志先查手动作域与重启；包名不同先按下一节确认，不扩大匹配 |
 | Messenger 绑定是否跨签名权限成功 | 管理器在前台时反复调节 360 Audio/头部追踪，过滤 `stage=buds_control` | 预期 `request` → `connected`，reply 为 `set_device_rsp`；若 `bind_failed`/`service_missing`，保存完整异常和 `dumpsys package`，只修桥或权限验证，不改蓝牙 |

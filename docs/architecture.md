@@ -102,7 +102,7 @@ process. It opens it as stereo float at the session rate, with 864 frames.
 - **Per-model hearable managers:** `com.samsung.accessory.paranmgr` (Galaxy Buds3 Pro) and
   `com.samsung.accessory.zenithmgr` (Galaxy Buds2 Pro). Both use the shared hearable SPP path. The
   Buds2 Pro package and controller were verified in the 8.0.25081451 APK; see
-  [Galaxy Buds2 Pro](buds2pro.md) for the evidence and still-pending device checks.
+  [Galaxy Buds2 Pro](buds2pro.md) for the evidence and physical-device testing notes.
 
 The SPP tap and pose pipeline below are shared by all three managers; no per-manager native or
 obfuscated-name offsets are added.

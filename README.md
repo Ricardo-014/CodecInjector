@@ -111,7 +111,7 @@ Enable the module in LSPosed with the scope:
 | `com.android.settings` | codec list, quality setting, device label, AirPods page |
 | `com.samsung.accessory.budsunitemgr` | Galaxy Buds4 / Buds4 Pro manager: head tracking and switches |
 | `com.samsung.accessory.paranmgr` | Galaxy Buds3 Pro manager: head tracking and switches (not yet verified with the earbuds) |
-| `com.samsung.accessory.zenithmgr` | Galaxy Buds2 Pro manager: head tracking, 360 audio and the controller bridge (APK-audited, not yet verified with the earbuds; UHQ is not hooked) |
+| `com.samsung.accessory.zenithmgr` | Galaxy Buds2 Pro manager: head tracking, 360 audio and the controller bridge (APK-audited, tested on a physical device; UHQ is not hooked) |
 | `com.xiaomi.bluetooth` | AirPods head tracking |
 | `system` (System Framework) | the earbuds' spatial audio setting drives HyperOS' sound effect; the Settings sound effects entry may open the Buds manager's page |
 | `com.miui.securitycenter` | the video toolbox floating window: Dolby hidden, the Buds' 360 audio and head tracking in Sound enhancement |

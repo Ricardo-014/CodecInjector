@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-- **Galaxy Buds2 Pro manager support (APK-audited, not yet verified on earbuds).** The module now
+- **Galaxy Buds2 Pro manager support (APK-audited, tested on a physical device).** The module now
   declares and routes `com.samsung.accessory.zenithmgr`, selects its
   `BudsControllerMessengerService` with the existing Messenger JSON protocol, and reuses the
   hearable 360 audio, head tracking and SPP pose paths. The audited manager has no matching UHQ
   setter, so UHQ is left unmanaged and SSC stays at its conservative 48 kHz fallback. See
-  [docs/buds2pro.md](docs/buds2pro.md) for APK evidence and pending device checks.
+  [docs/buds2pro.md](docs/buds2pro.md) for APK evidence and the device regression checklist.
 - **Opt-in side-by-side debug APK for device testing.** `-PcodecInjectorTestSuffix=dev` builds
   debug as `io.github.wxxsfxyzm.codecinjector.dev`, labelled `CodecInjector Test dev`, so a
   locally debug-signed test build can be tested without replacing an installed module signed with

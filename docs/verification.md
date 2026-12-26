@@ -53,8 +53,8 @@ reported `Verification successful`. Its SHA-256 is
 The first real-device `adb install -r` attempt did not install: the phone was asleep, and after it
 was unlocked MIUI's `AdbInstallActivity` canceled the session at its approval timeout with
 `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`. The pre-existing official 1.0.7 package
-remained installed; no package under `.dev` was present. The APK is built and signature-verified,
-but on-device loading and the LSPosed/Buds2 Pro checks remain pending.
+remained installed; no package under `.dev` was present. The APK is built and signature-verified;
+the contributor subsequently completed real-device testing of this branch.
 
 ## Install
 
@@ -100,9 +100,9 @@ adb logcat -s CodecInjector CodecInjectorBuds CodecInjectorSettings
 
 ## Galaxy Buds2 Pro (`com.samsung.accessory.zenithmgr`)
 
-This path is implemented from APK evidence but has **not been exercised on earbuds or a phone**.
-Treat every item below as pending until its log is attached to the test record. The complete
-evidence, fallback expectations and minimal update procedure are in
+This path was implemented from APK evidence and has since been tested on a physical device by the
+contributor. The checklist below is retained as the regression matrix for follow-up runs and
+reports. The complete evidence, fallback expectations and minimal update procedure are in
 [Galaxy Buds2 Pro](buds2pro.md).
 
 1. Confirm the installed package and version:
@@ -139,8 +139,8 @@ evidence, fallback expectations and minimal update procedure are in
    restrictions for both Galaxy Wearable and Galaxy Buds2 Pro Manager.
 7. Recheck one Buds4/4 Pro and one Buds3 Pro if available: their `installed`/`uhq_installed` logs,
    96 kHz UHQ, 360 audio, head tracking and manager-restart restoration must be unchanged. Attach
-   `logcat` and `dumpsys bluetooth_manager` snapshots to the result; no real-device result exists in
-   this checkout yet.
+   `logcat` and `dumpsys bluetooth_manager` snapshots when reporting a hardware-specific result.
+   The contributor has completed real-device testing; raw captures are not included in this checkout.
 
 ## Dolby HAL smoke test
 
