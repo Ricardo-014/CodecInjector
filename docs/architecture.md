@@ -129,7 +129,8 @@ obfuscated-name offsets are added.
   - The role byte is at payload offset 36 in the 37-byte form, or right after the quaternion in the
     short form.
 - **`PoseLink`:** the Bluetooth process passes a Binder sink in a broadcast. Yaw is sent oneway, and
-  the caller UID is checked.
+  the caller UID is checked. The sender also registers a life token; if its process dies, Bluetooth
+  resets yaw and pitch to zero instead of leaving the Spatializer at the last pose.
 - **`BudsSettingsBridge`:** DexKit finds the methods by their strings and signatures.
 
   | Manager method (found by) | Our behaviour |

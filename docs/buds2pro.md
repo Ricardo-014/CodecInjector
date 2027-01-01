@@ -76,7 +76,7 @@ aapt2 dump xmltree --file AndroidManifest.xml buds2pro-base.apk \
 | `codec-ssc/` 测试 | `src/test/java/.../BudsManagersTest.java`（新增） | 包名顺序/负例、主进程与冒号私有进程、旧服务优先、Messenger 回退、拒绝相似伪包名与空清单 |
 | 文档/配置 | `README.md`、`docs/architecture.md`、`docs/verification.md`、本文件 | 状态、架构、预期日志、测试与联调清单 |
 
-`core/`、`codec-ssc/src/main/cpp/`、`spatializer-zn/` 没有源码改动：路由和协商协议原本已经由动态包列表、每设备 UHQ 状态和 SPP tap 分层，无需为 Buds2 Pro 复制实现。
+初始接入没有为 Buds2 Pro 修改 `core/`、`codec-ssc/src/main/cpp/` 或 `spatializer-zn/`：路由和协商协议原本已经由动态包列表、每设备 UHQ 状态和 SPP tap 分层，无需复制实现。后续修复姿态源进程死亡后残留旧姿态，只在 `core/.../PoseLink.java` 增加发送端存活令牌和归零。
 
 ## 4. 降级与恢复语义
 
@@ -84,7 +84,7 @@ aapt2 dump xmltree --file AndroidManifest.xml buds2pro-base.apk \
 2. **SSC 协商。** 共享的 SSC 选择/降级逻辑和原生 codec 没改；Buds2 Pro 地址没有持久化的 UHQ=true 偏好，因此初始目标为 48 kHz。切换到头戴追踪或 UHQ 不应改变 SSC 初始化。真机回归时可用 SSC→AAC/SBC→SSC 切换确认降级链路没有断流。
 3. **仅 360 Audio、关闭追踪。** 原有 `spatial && headTracking` 语义使 `BudsPoseTap` detach；Dolby/空间渲染仍是固定音频，不依赖新姿态帧。
 4. **关闭 360 Audio / 没有姿态。** 纯音频继续由 `com.android.bluetooth` 输出；姿态 tap 的异常在现有安装/发送边界内被捕获，不使用姿态数据驱动播放或阻塞 A2DP。
-5. **管理器被杀。** Bluetooth 进程里的 SSC、已生效的 Dolby 与姿态注入桥不随管理器结束；没有新姿态时固定空间/纯音频继续。重新打开管理器并重建 SPP 后，现有 `BudsSettingsBridge.restore()` 从持久化状态发布 `360_audio`/`head_tracking`，重新向 `BudsPoseTap` 下发头部追踪开关；新会话再 attach。此“重启后自动恢复”依赖真机的 SPP 重连与持久的 scope，联调清单专门覆盖，真机测试已由提交者完成。
+5. **管理器被杀。** Bluetooth 进程里的 SSC、已生效的 Dolby 与姿态注入桥不随管理器结束。姿态源注册的 Binder 存活令牌死亡后，`PoseLink` 立即把 yaw/pitch 归零并记录 `stage=pose_link event=sink_died reset=1`，不把最后一个姿态留在 Spatializer 中；没有新姿态时固定空间/纯音频继续。重新打开管理器并重建 SPP 后，`BudsSettingsBridge.restore()` 从持久化状态发布 `360_audio`/`head_tracking`，`BudsPoseTap` 重置参考姿态并重新 attach。自动重连与持久 scope 仍需在目标管理器版本上按联调项复测。
 
 ## 5. 真机核对项与回归验证
 
@@ -94,7 +94,7 @@ aapt2 dump xmltree --file AndroidManifest.xml buds2pro-base.apk \
 | Messenger 绑定是否跨签名权限成功 | 管理器在前台时反复调节 360 Audio/头部追踪，过滤 `stage=buds_control` | 预期 `request` → `connected`，reply 为 `set_device_rsp`；若 `bind_failed`/`service_missing`，保存完整异常和 `dumpsys package`，只修桥或权限验证，不改蓝牙 |
 | Buds2 Pro 的 SPP yaw 是否持续且无异常 | `adb logcat -s CodecInjectorBuds`，打开 360 Audio + 头部追踪并转动头部 | 预期 `head_tracking enabled=true`、`attach_sent`、`attach_success`、周期性 `event=yaw`。无 yaw 时先确认是否仅固定空间/纯音频继续，不能用 LSPosed 强发猜测的 SPP 帧 |
 | UHQ 是否被 Samsung 自身接管 | 切换管理器高级音质选项，保存 `ssc_encoder_init` 与 `uhq_select` | Zenith 预期不出现 `uhq_installed`；模块目标 48 kHz。若 Samsung 自己能协商 96 kHz，记录来源和值，不把它算作本模块 UHQ 支持 |
-| 管理器重启后持久状态与重新 attach | 播放中 `adb shell am force-stop com.samsung.accessory.zenithmgr`，观察中断与自动重连，再手动打开管理器 | 音频不断；`source=restore` 重现先前开关并重新 attach。若仅手动打开后恢复，不满足自动恢复验收 |
+| 管理器重启后旧姿态清理、持久状态与重新 attach | 播放中按 `adb shell ps -A` 的 `watchmanager` 主进程 PID 强停，确认进程变化；再打开管理器 | 旧进程结束出现 `sink_died reset=1`；音频不断；`source=restore` 重现先前开关，新会话出现 `attach_sent`、`attach_success` 与新的 `event=yaw` |
 | 其他区域/更新版本的服务或字段变化 | 按上一节重新拉真机 APK；`aapt2` 看 Manifest，`jadx --single-class ...` 看 handler，`rg` 搜字面量 | 只有证据变化才做最小补丁；类名变化不作为规则，继续依赖 DexKit/动态服务名 |
 
 Windows PowerShell 可将 `grep` 换成 `Select-String`；`adb logcat` 的标签是 `CodecInjector` 与 `CodecInjectorBuds`，完整日志比只过滤标签更利于排查。完整步骤和预期回退见 [真机验证](verification.md)。

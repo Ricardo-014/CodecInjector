@@ -15,7 +15,9 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
 import android.util.Log;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -30,13 +32,16 @@ public final class PoseLink {
     static final String BLUETOOTH = "com.android.bluetooth";
     private static final String EXTRA_SINK = "sink";
     private static final int TRANSACTION_YAW = IBinder.FIRST_CALL_TRANSACTION;
+    private static final int TRANSACTION_REGISTER = IBinder.FIRST_CALL_TRANSACTION + 1;
     private static final String TAG = "CodecInjector";
+    private static final Binder LIFE_TOKEN = new Binder();
 
     private PoseLink() {
     }
 
     // ---- earbud process side ----
     private static volatile IBinder sink;
+    private static volatile IBinder registeredSink;
     private static boolean registered;
     private static long lastRequestMs;
     private static Handler handler;
@@ -51,6 +56,21 @@ public final class PoseLink {
             request();
             return;
         }
+        if (registeredSink != target) {
+            Parcel life = Parcel.obtain();
+            try {
+                life.writeStrongBinder(LIFE_TOKEN);
+                target.transact(TRANSACTION_REGISTER, life, null, IBinder.FLAG_ONEWAY);
+                registeredSink = target;
+            } catch (RemoteException error) {
+                sink = null;
+                registeredSink = null;
+                request();
+                return;
+            } finally {
+                life.recycle();
+            }
+        }
         Parcel data = Parcel.obtain();
         try {
             data.writeFloat(yaw);
@@ -58,6 +78,7 @@ public final class PoseLink {
             target.transact(TRANSACTION_YAW, data, null, IBinder.FLAG_ONEWAY);
         } catch (RemoteException error) {
             sink = null;
+            registeredSink = null;
             request();
         } finally {
             data.recycle();
@@ -111,9 +132,37 @@ public final class PoseLink {
             }
         }
         if (uids.isEmpty()) return;
+        final Map<IBinder, IBinder.DeathRecipient> peers = new HashMap<>();
         Binder binder = new Binder() {
             @Override protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
-                if (code != TRANSACTION_YAW || !uids.contains(Binder.getCallingUid())) return false;
+                if (!uids.contains(Binder.getCallingUid())) return false;
+                if (code == TRANSACTION_REGISTER) {
+                    IBinder peer = data.readStrongBinder();
+                    if (peer == null) return true;
+                    synchronized (peers) {
+                        if (peers.containsKey(peer)) return true;
+                        IBinder.DeathRecipient recipient = new IBinder.DeathRecipient() {
+                            @Override public void binderDied() {
+                                synchronized (peers) {
+                                    peers.remove(peer);
+                                }
+                                // The new sensor owner has not reported a pose yet. Do not leave
+                                // the renderer pointing wherever the dead process last turned.
+                                consumer.accept(0f, 0f);
+                                Log.w(TAG, "stage=pose_link event=sink_died reset=1");
+                            }
+                        };
+                        try {
+                            peer.linkToDeath(recipient, 0);
+                            peers.put(peer, recipient);
+                        } catch (RemoteException error) {
+                            consumer.accept(0f, 0f);
+                            Log.w(TAG, "stage=pose_link event=sink_died reset=1 already_dead=1");
+                        }
+                    }
+                    return true;
+                }
+                if (code != TRANSACTION_YAW) return false;
                 float yaw = data.readFloat();
                 float pitch = data.dataAvail() >= 4 ? data.readFloat() : 0f;
                 consumer.accept(yaw, pitch);
